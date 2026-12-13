@@ -1,0 +1,24 @@
+{
+  "model": "SASRec + MMR",
+  "dataset": "MovieLens-1M",
+  "rating_threshold": 4.0,
+  "k": 10,
+  "seed": 42,
+  "catalog_size": 3883,
+  "num_users_with_history": 5999,
+  "sasrec_config": {
+    "max_len": 50,
+    "hidden_dim": 64,
+    "num_layers": 1,
+    "dropout": 0.1,
+    "batch_size": 256,
+    "epochs": 10,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001
+  },
+  "mmr_config": {
+    "lambda_param": 0.7,
+    "top_n": 200,
+    "top_k": 10
+  }
+}
