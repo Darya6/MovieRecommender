@@ -1,101 +1,27 @@
-
 import { useEffect, useState } from 'react'
 import './App.css'
+import * as api from './api'
+import MovieCard from './components/MovieCard'
+import OnboardingModal from './components/OnboardingModal'
+import Recommendations from './components/Recommendations'
+import {
+  GENRE_MAP,
+  displayTitle,
+  genreList,
+  loadDemo,
+  loadLiked,
+  parseTitle,
+  posterColor,
+  saveDemo,
+  saveLiked,
+  toggleMovie,
+} from './utils'
 
-const API_URL = 'http://127.0.0.1:8000'
-
-const popularMovies = [
-  { title: 'Начало', year: 2010, genre: 'Фантастика', color: 'blue' },
-  { title: 'Интерстеллар', year: 2014, genre: 'Фантастика', color: 'gray' },
-  { title: 'Тёмный рыцарь', year: 2008, genre: 'Боевик', color: 'navy' },
-  { title: 'Криминальное чтиво', year: 1994, genre: 'Криминал', color: 'brown' },
-  { title: 'Форрест Гамп', year: 1994, genre: 'Драма', color: 'cream' },
-]
-
-const newMovies = [
-  { title: 'Дюна: Часть вторая', year: 2024, genre: 'Фантастика', color: 'orange' },
-  { title: 'Бедные-несчастные', year: 2023, genre: 'Драма', color: 'blue' },
-  { title: 'Оппенгеймер', year: 2023, genre: 'Драма', color: 'brown' },
-  { title: 'Барби', year: 2023, genre: 'Комедия', color: 'pink' },
-  { title: 'Граф Монте-Кристо', year: 2024, genre: 'Приключения', color: 'navy' },
-]
-
-const genreMovies = {
-  'Драма': [
-    { title: 'Побег из Шоушенка', year: 1994, genre: 'Драма', color: 'navy' },
-    { title: 'Зелёная миля', year: 1999, genre: 'Драма', color: 'green' },
-    { title: 'Форрест Гамп', year: 1994, genre: 'Драма', color: 'cream' },
-  ],
-  'Комедия': [
-    { title: '1+1', year: 2011, genre: 'Комедия', color: 'orange' },
-    { title: 'Маска', year: 1994, genre: 'Комедия', color: 'green' },
-    { title: 'Один дома', year: 1990, genre: 'Комедия', color: 'red' },
-  ],
-  'Триллер': [
-    { title: 'Остров проклятых', year: 2010, genre: 'Триллер', color: 'navy' },
-    { title: 'Семь', year: 1995, genre: 'Триллер', color: 'gray' },
-    { title: 'Исчезнувшая', year: 2014, genre: 'Триллер', color: 'brown' },
-  ],
-  'Фантастика': [
-    { title: 'Начало', year: 2010, genre: 'Фантастика', color: 'blue' },
-    { title: 'Интерстеллар', year: 2014, genre: 'Фантастика', color: 'gray' },
-    { title: 'Матрица', year: 1999, genre: 'Фантастика', color: 'green' },
-  ],
-  'Детектив': [
-    { title: 'Достать ножи', year: 2019, genre: 'Детектив', color: 'brown' },
-    { title: 'Шерлок Холмс', year: 2009, genre: 'Детектив', color: 'navy' },
-    { title: 'Убийство в Восточном экспрессе', year: 2017, genre: 'Детектив', color: 'cream' },
-  ],
-  'Боевик': [
-    { title: 'Тёмный рыцарь', year: 2008, genre: 'Боевик', color: 'navy' },
-    { title: 'Гладиатор', year: 2000, genre: 'Боевик', color: 'brown' },
-    { title: 'Безумный Макс: Дорога ярости', year: 2015, genre: 'Боевик', color: 'orange' },
-  ],
-  'Ужасы': [
-    { title: 'Сияние', year: 1980, genre: 'Ужасы', color: 'red' },
-    { title: 'Заклятие', year: 2013, genre: 'Ужасы', color: 'gray' },
-    { title: 'Оно', year: 2017, genre: 'Ужасы', color: 'brown' },
-  ],
-  'Приключения': [
-    { title: 'Парк Юрского периода', year: 1993, genre: 'Приключения', color: 'green' },
-    { title: 'Индиана Джонс', year: 1981, genre: 'Приключения', color: 'orange' },
-    { title: 'Пираты Карибского моря', year: 2003, genre: 'Приключения', color: 'navy' },
-  ],
-}
-
-function MovieCard({ movie, onSelect }) {
-  const genre = movie.genres || movie.genre || ''
-
-  return (
-    <article
-      className="movie-card"
-      role="button"
-      tabIndex={0}
-      onClick={() => onSelect?.(movie)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          onSelect?.(movie)
-        }
-      }}
-    >
-      <div className={`movie-poster ${movie.color || 'navy'}`} />
-
-      <div className="movie-card-info">
-        <h3>{movie.title}</h3>
-        {genre && <p>{genre.replaceAll('|', ' · ')}</p>}
-        {movie.year && <p>{movie.year}</p>}
-      </div>
-    </article>
-  )
-}
-
-
-function MovieDetailsPage({ movie, onBack, onWatch }) {
+function MovieDetailsPage({ movie, isLiked, onToggleLike, onBack, onWatch }) {
   if (!movie) return null
 
-  const genre = movie.genres || movie.genre || ''
-  const year = movie.year
+  const { name, year } = parseTitle(movie.title)
+  const genres = genreList(movie.genres)
 
   return (
     <section className="movie-details-page">
@@ -104,92 +30,123 @@ function MovieDetailsPage({ movie, onBack, onWatch }) {
       </button>
 
       <div className="movie-details-layout">
-        <div className={`movie-details-poster ${movie.color || 'navy'}`}>
-          <span className="poster-title">{movie.title}</span>
+        <div className={`movie-details-poster ${posterColor(movie.movie_id)}`}>
+          <span className="poster-title">{name}</span>
         </div>
 
         <div className="movie-details-content">
           <span className="eyebrow">LAMBDAREC · КАТАЛОГ</span>
 
-          <h1>{movie.title}</h1>
+          <h1>{name}</h1>
 
           <div className="movie-details-meta">
             {year && <span>{year}</span>}
-            {genre && (
-              <span>{genre.replaceAll('|', ' · ')}</span>
-            )}
+            {genres.length > 0 && <span>{genres.join(' · ')}</span>}
           </div>
 
           <p className="movie-details-description">
-            Информация о фильме. Подробное описание, актёрский состав
-            и другие сведения можно будет добавить при подключении
-            расширенного каталога фильмов.
+            Информация о фильме. Подробное описание, актёрский состав и другие сведения можно
+            будет добавить при подключении расширенного каталога фильмов.
           </p>
 
-          {movie.movie_id && (
-            <p className="movie-details-id">
-              ID фильма: {movie.movie_id}
-            </p>
-          )}
+          {movie.movie_id && <p className="movie-details-id">ID фильма: {movie.movie_id}</p>}
 
-          <button
-            className="movie-watch-button"
-            onClick={onWatch}
-          >
-            ▶ Смотреть
-          </button>
+          <div className="lr-details-actions">
+            <button className="movie-watch-button" onClick={onWatch}>
+              ▶ Смотреть
+            </button>
+            <button
+              type="button"
+              className={isLiked ? 'lr-like-button active' : 'lr-like-button'}
+              onClick={() => onToggleLike(movie)}
+              aria-pressed={isLiked}
+            >
+              {isLiked ? '♥ В моём профиле' : '♡ Мне нравится'}
+            </button>
+          </div>
         </div>
       </div>
     </section>
   )
 }
 
+function useCatalog(genre) {
+  const [state, setState] = useState({ key: null, movies: [], error: '' })
+  const key = genre || 'all'
+
+  useEffect(() => {
+    const controller = new AbortController()
+    api
+      .getPopular({ limit: genre ? 15 : 10, genre }, controller.signal)
+      .then((data) => setState({ key, movies: data.movies || [], error: '' }))
+      .catch((error) => {
+        if (error.name !== 'AbortError') setState({ key, movies: [], error: error.message })
+      })
+    return () => controller.abort()
+  }, [genre, key])
+
+  return { ...state, loading: state.key !== key }
+}
+
+const GENRE_CARDS = [
+  { name: 'Драма', color: 'genre-drama' },
+  { name: 'Комедия', color: 'genre-comedy' },
+  { name: 'Триллер', color: 'genre-thriller' },
+  { name: 'Фантастика', color: 'genre-scifi' },
+  { name: 'Детектив', color: 'genre-detective' },
+  { name: 'Боевик', color: 'genre-action' },
+  { name: 'Ужасы', color: 'genre-horror' },
+  { name: 'Приключения', color: 'genre-adventure' },
+]
 
 function App() {
-  const [userId] = useState(24)
-  const [lambda, setLambda] = useState(0.5)
+  const [config, setConfig] = useState(null)
+  const [configError, setConfigError] = useState('')
 
-  const [theme, setTheme] = useState(
-    () => localStorage.getItem('lambdarec-theme') || 'dark'
-  )
+  const [theme, setTheme] = useState(() => localStorage.getItem('lambdarec-theme') || 'dark')
 
-  const [movies, setMovies] = useState([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [demo, setDemo] = useState(loadDemo)
+  const [liked, setLiked] = useState(loadLiked)
+  const [mode, setMode] = useState(() => (loadLiked().length > 0 ? 'profile' : 'user'))
+  const [onboardingOpen, setOnboardingOpen] = useState(false)
 
   const [search, setSearch] = useState('')
   const [searchResults, setSearchResults] = useState([])
   const [searchLoading, setSearchLoading] = useState(false)
   const [searchError, setSearchError] = useState('')
 
-  const [selectedGenre, setSelectedGenre] = useState('Все жанры')
+  const [selectedGenre, setSelectedGenre] = useState('Драма')
   const [currentPage, setCurrentPage] = useState('home')
   const [selectedMovie, setSelectedMovie] = useState(null)
 
-  async function getRecommendations() {
-    setLoading(true)
-    setError('')
+  const popular = useCatalog(null)
+  const genreCatalog = useCatalog(currentPage === 'genre' ? GENRE_MAP[selectedGenre] : undefined)
 
-    try {
-      const response = await fetch(
-        `${API_URL}/recommend/${userId}?limit=10&lambda=${lambda}`
-      )
+  useEffect(() => {
+    const controller = new AbortController()
+    api
+      .getConfig(controller.signal)
+      .then(setConfig)
+      .catch((error) => {
+        if (error.name !== 'AbortError') setConfigError(error.message)
+      })
+    return () => controller.abort()
+  }, [])
 
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.detail || 'Не удалось загрузить рекомендации')
-      }
-
-      setMovies(data.recommendations)
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setLoading(false)
-    }
+  function updateLiked(updater) {
+    setLiked((previous) => {
+      const next = updater(previous)
+      saveLiked(next)
+      return next
+    })
   }
 
-  async function searchMovies(query) {
+  function openMovie(movie) {
+    setSelectedMovie(movie)
+    setCurrentPage('movie')
+  }
+
+  async function runSearch(query) {
     if (!query.trim()) {
       setSearchResults([])
       setSearchError('')
@@ -198,34 +155,23 @@ function App() {
 
     setSearchLoading(true)
     setSearchError('')
-    setSearchResults([])
 
     try {
-      const response = await fetch(
-        `${API_URL}/movies/search?q=${encodeURIComponent(query)}&limit=10`
-      )
-
-      if (!response.ok) {
-        throw new Error('Не удалось выполнить поиск')
-      }
-
-      const data = await response.json()
+      const data = await api.searchMovies(query, 10)
       setSearchResults(data.movies || [])
-    } catch (err) {
-      setSearchError(err.message)
+    } catch (error) {
+      setSearchError(error.message)
       setSearchResults([])
     } finally {
       setSearchLoading(false)
     }
   }
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      getRecommendations()
-    }, 500)
-
-    return () => clearTimeout(timer)
-  }, [lambda])
+  function toggleDemo() {
+    const next = !demo
+    setDemo(next)
+    saveDemo(next)
+  }
 
   function changeTheme() {
     const nextTheme = theme === 'dark' ? 'light' : 'dark'
@@ -233,45 +179,38 @@ function App() {
     localStorage.setItem('lambdarec-theme', nextTheme)
   }
 
+  const likedIds = new Set(liked.map((m) => m.movie_id))
+
   return (
     <main className={`app ${theme}`}>
-
       {currentPage === 'movie' ? (
-  <MovieDetailsPage
-    movie={selectedMovie}
-    onBack={() => setCurrentPage('home')}
-    onWatch={() => {
-      alert('Видеоплеер подключим на следующем этапе')
-    }}
-  />
-) : currentPage === 'genre' ? (
+        <MovieDetailsPage
+          movie={selectedMovie}
+          isLiked={selectedMovie ? likedIds.has(selectedMovie.movie_id) : false}
+          onToggleLike={(movie) => updateLiked((prev) => toggleMovie(prev, movie))}
+          onBack={() => setCurrentPage('home')}
+          onWatch={() => alert('Видеоплеер подключим на следующем этапе')}
+        />
+      ) : currentPage === 'genre' ? (
         <section className="genre-page">
-          <button
-            className="back-button"
-            onClick={() => setCurrentPage('home')}
-          >
+          <button className="back-button" onClick={() => setCurrentPage('home')}>
             ← На главную
           </button>
 
           <div className="genre-page-heading">
             <span className="eyebrow">КАТАЛОГ ФИЛЬМОВ</span>
             <h1>{selectedGenre}</h1>
-            <p>Подборка фильмов в жанре «{selectedGenre}»</p>
+            <p>Самые популярные фильмы в жанре «{selectedGenre}»</p>
           </div>
+
+          {genreCatalog.error && <p className="error-message">{genreCatalog.error}</p>}
+          {genreCatalog.loading && <p className="loading-message">Загружаем каталог...</p>}
 
           <div className="movie-grid">
-            {(genreMovies[selectedGenre] || []).map((movie) => (
-              <MovieCard
-                  key={movie.title}
-                  movie={movie}
-                  onSelect={(movie) => {
-  setSelectedMovie(movie)
-  setCurrentPage('movie')
-}}
-                />
+            {genreCatalog.movies.map((movie) => (
+              <MovieCard key={movie.movie_id} movie={movie} onSelect={openMovie} />
             ))}
           </div>
-
         </section>
       ) : (
         <>
@@ -295,17 +234,12 @@ function App() {
                   value={search}
                   onChange={(e) => {
                     setSearch(e.target.value)
-
                     if (!e.target.value.trim()) {
                       setSearchResults([])
                       setSearchError('')
                     }
                   }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      searchMovies(search)
-                    }
-                  }}
+                  onKeyDown={(e) => e.key === 'Enter' && runSearch(search)}
                   placeholder="Поиск фильмов..."
                 />
 
@@ -323,17 +257,8 @@ function App() {
                 )}
               </div>
 
-              {searchLoading && (
-                <div className="search-dropdown">
-                  Поиск фильмов...
-                </div>
-              )}
-
-              {searchError && (
-                <div className="search-dropdown">
-                  {searchError}
-                </div>
-              )}
+              {searchLoading && <div className="search-dropdown">Поиск фильмов...</div>}
+              {searchError && <div className="search-dropdown">{searchError}</div>}
 
               {!searchLoading && search.trim() && searchResults.length > 0 && (
                 <div className="search-dropdown">
@@ -342,16 +267,13 @@ function App() {
                       className="search-result"
                       key={movie.movie_id}
                       onClick={() => {
-                          setSelectedMovie(movie)
-                          setCurrentPage('movie')
-                          setSearch('')
-                          setSearchResults([])
-                        }}
+                        openMovie(movie)
+                        setSearch('')
+                        setSearchResults([])
+                      }}
                     >
-                      <strong>{movie.title}</strong>
-                      <span>
-                        {(movie.genres || '').replaceAll('|', ' · ')}
-                      </span>
+                      <strong>{displayTitle(movie.title)}</strong>
+                      <span>{genreList(movie.genres).join(' · ')}</span>
                     </div>
                   ))}
                 </div>
@@ -361,20 +283,34 @@ function App() {
                 search.trim() &&
                 !searchError &&
                 searchResults.length === 0 && (
-                  <div className="search-dropdown">
-                    Ничего не найдено
-                  </div>
+                  <div className="search-dropdown">Нажмите Enter для поиска</div>
                 )}
             </div>
 
             <nav className="navigation">
               <a href="#movies">Фильмы</a>
-              <a href="#series">Сериалы</a>
-              <a href="#collections">Подборки</a>
+              <a href="#popular">Популярное</a>
+              <a href="#genres">Жанры</a>
             </nav>
 
             <div className="header-actions">
-              <button title="Закладки">♡</button>
+              <button
+                title="Мой профиль: выбранные фильмы"
+                onClick={() => setOnboardingOpen(true)}
+                className="lr-heart"
+              >
+                ♡{liked.length > 0 && <span className="lr-heart-count">{liked.length}</span>}
+              </button>
+
+              <button
+                type="button"
+                className={demo ? 'lr-demo-toggle active' : 'lr-demo-toggle'}
+                onClick={toggleDemo}
+                aria-pressed={demo}
+                title="Режим демонстрации: пользователи датасета, показатели подборки, сравнение с λ = 1"
+              >
+                Демо
+              </button>
 
               <button onClick={changeTheme} title="Сменить тему">
                 {theme === 'dark' ? '☀' : '☾'}
@@ -392,82 +328,30 @@ function App() {
                 <span className="eyebrow">ВАШИ РЕКОМЕНДАЦИИ</span>
                 <h1>Что посмотрим сегодня?</h1>
                 <p>
-                  Персональная подборка фильмов с балансом
-                  релевантности и разнообразия.
+                  Персональная подборка фильмов с балансом релевантности и разнообразия: двигайте
+                  ползунок и смотрите, как меняется выдача.
                 </p>
               </div>
             </div>
 
-            <div className="personalized-block">
-              <div className="personalized-header">
-                <div>
-                  <span className="eyebrow">ДЛЯ ВАС</span>
-                  <h2>Персональные рекомендации</h2>
-                </div>
+            {configError && <p className="error-message">{configError}</p>}
 
-                <span className="top-label">TOP-10</span>
-              </div>
-
-              <div className="lambda-panel">
-                <div className="lambda-title">
-                  <strong>Настройте баланс рекомендаций</strong>
-                  <span>{lambda.toFixed(2)}</span>
-                </div>
-
-                <div className="lambda-labels">
-                  <span>Больше разнообразия</span>
-                  <span>Больше релевантности</span>
-                </div>
-
-                <div className="lambda-controls">
-                  <input
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.05"
-                    value={lambda}
-                    onChange={(e) => setLambda(Number(e.target.value))}
-                  />
-                </div>
-
-                <p className="lambda-hint">
-                  Выберите, что для вас важнее: точность или разнообразие
-                </p>
-              </div>
-
-              {error && <p className="error-message">{error}</p>}
-
-              {loading && movies.length === 0 && (
-                <p className="loading-message">
-                  Подбираем фильмы для вас...
-                </p>
-              )}
-
-              {!loading && movies.length === 0 && !error && (
-                <p className="loading-message">
-                  Рекомендаций пока нет.
-                </p>
-              )}
-
-              <div className="movie-grid">
-                  {movies.map((movie, index) => (
-                    <MovieCard
-                      key={movie.movie_id}
-                      movie={{
-                        ...movie,
-                        color: ['blue', 'brown', 'navy', 'orange', 'cream'][index % 5],
-                      }}
-                      onSelect={(movie) => {
-  setSelectedMovie(movie)
-  setCurrentPage('movie')
-}}
-                    />
-                  ))}
-                </div>
-            </div>
+            {config && (
+              <Recommendations
+                key={config.model}
+                config={config}
+                demo={demo}
+                mode={mode}
+                onModeChange={setMode}
+                liked={liked}
+                onRemoveLiked={(movie) => updateLiked((prev) => toggleMovie(prev, movie))}
+                onEditLiked={() => setOnboardingOpen(true)}
+                onSelectMovie={openMovie}
+              />
+            )}
           </section>
 
-          <section className="genre-section">
+          <section className="genre-section" id="genres">
             <div className="genre-section-inner">
               <div className="personalized-header">
                 <div>
@@ -479,16 +363,7 @@ function App() {
               </div>
 
               <div className="genre-grid">
-                {[
-                  { name: 'Драма', color: 'genre-drama' },
-                  { name: 'Комедия', color: 'genre-comedy' },
-                  { name: 'Триллер', color: 'genre-thriller' },
-                  { name: 'Фантастика', color: 'genre-scifi' },
-                  { name: 'Детектив', color: 'genre-detective' },
-                  { name: 'Боевик', color: 'genre-action' },
-                  { name: 'Ужасы', color: 'genre-horror' },
-                  { name: 'Приключения', color: 'genre-adventure' },
-                ].map((genre) => (
+                {GENRE_CARDS.map((genre) => (
                   <button
                     key={genre.name}
                     className={`genre-card ${genre.color}`}
@@ -512,27 +387,18 @@ function App() {
                   <span className="eyebrow">ВЫБОР ЗРИТЕЛЕЙ</span>
                   <h2>Популярное сейчас</h2>
                 </div>
-
-                <a className="section-link" href="#popular">
-                  Все фильмы <span>→</span>
-                </a>
               </div>
 
               <div className="popular-panel-heading">
-                <span>Популярные фильмы</span>
-                <span className="popular-count">TOP-5</span>
+                <span>Чаще всего получают высокие оценки</span>
+                <span className="popular-count">TOP-10</span>
               </div>
 
+              {popular.error && <p className="error-message">{popular.error}</p>}
+
               <div className="movie-grid">
-                {popularMovies.map((movie) => (
-                  <MovieCard
-                      key={movie.title}
-                      movie={movie}
-                      onSelect={(movie) => {
-  setSelectedMovie(movie)
-  setCurrentPage('movie')
-}}
-                    />
+                {popular.movies.map((movie) => (
+                  <MovieCard key={movie.movie_id} movie={movie} onSelect={openMovie} />
                 ))}
               </div>
             </div>
@@ -545,6 +411,18 @@ function App() {
             <span>Контакты</span>
           </footer>
         </>
+      )}
+
+      {onboardingOpen && (
+        <OnboardingModal
+          liked={liked}
+          onToggle={(movie) => updateLiked((prev) => toggleMovie(prev, movie))}
+          onClose={() => setOnboardingOpen(false)}
+          onDone={() => {
+            setMode('profile')
+            setOnboardingOpen(false)
+          }}
+        />
       )}
     </main>
   )

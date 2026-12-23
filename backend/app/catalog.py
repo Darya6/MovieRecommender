@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 import pandas as pd
@@ -22,6 +21,9 @@ class MovieCatalog:
             self.movies.set_index("movie_id")[["title", "genres"]]
             .to_dict(orient="index")
         )
+
+    def __contains__(self, movie_id):
+        return int(movie_id) in self.movies_by_id
 
     def get_movie(self, movie_id):
         return self.movies_by_id.get(int(movie_id))

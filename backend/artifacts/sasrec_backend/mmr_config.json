@@ -1,5 +1,8 @@
 {
-  "lambda_param": 0.7,
+  "lambda_param": 0.8,
   "top_n": 200,
-  "top_k": 10
+  "top_k": 10,
+  "selection_rule": "max ILD@10 s.t. relative NDCG@10 loss <= 5%",
+  "lambda_loss10": 0.6,
+  "lambda_max_ftradeoff": 1.0
 }
